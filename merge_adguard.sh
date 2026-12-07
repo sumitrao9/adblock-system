@@ -1,23 +1,34 @@
-#!/bin/bash
-# Convert AdGuard filters to hosts format and merge
+#!/usr/bin/env bash
+# Convert AdGuard filters to hosts format and merge with existing
+set -euo pipefail
 
-cd /Users/macbook/adguard_filters
+FILTER_DIR="${ADGUARD_FILTER_DIR:-/Users/macbook/adguard_filters}"
+TMP_AG="$(mktemp)"
+TMP_MERGED="$(mktemp)"
+trap 'rm -f "$TMP_AG" "$TMP_MERGED"' EXIT
 
-# Extract domains from AdGuard filter format (||domain^ -> 0.0.0.0 domain)
-cat adguard_dns.txt adguard_base.txt adguard_tracking.txt adguard_social.txt adguard_annoyance.txt adguard_mobile.txt 2>/dev/null | \
-grep -E '^\|\|[^|]+\^' | \
-sed -E 's/^\|\|([^|]+)\^.*/0.0.0.0 \1/' | \
-sort -u > /tmp/adguard_hosts.txt
+if [ ! -d "$FILTER_DIR" ]; then
+    echo "[!] Filter dir not found: $FILTER_DIR" >&2
+    exit 1
+fi
 
-echo "AdGuard domains extracted: $(wc -l < /tmp/adguard_hosts.txt)"
+echo "[*] Extracting domains from AdGuard filters..."
+cat "$FILTER_DIR"/adguard_*.txt 2>/dev/null | \
+    grep -E '^\|\|[^|]+\^' | \
+    sed -E 's/^\|\|([^|]+)\^.*/0.0.0.0 \1/' | \
+    sort -u > "$TMP_AG"
 
-# Merge with existing hosts (keep original + add new)
-cat /etc/hosts /tmp/adguard_hosts.txt | sort -u > /tmp/merged_hosts.txt
+AG_COUNT=$(wc -l < "$TMP_AG")
+echo "[+] AdGuard domains extracted: $AG_COUNT"
 
-# Apply
-echo "9901" | sudo -S cp /etc/hosts /etc/hosts.backup.$(date +%Y%m%d)
-echo "9901" | sudo -S cat /tmp/merged_hosts.txt > /etc/hosts
-echo "9901" | sudo -S dscacheutil -flushcache
-echo "9901" | sudo -S killall -HUP mDNSResponder
+echo "[*] Backing up /etc/hosts..."
+sudo cp /etc/hosts "/etc/hosts.backup.$(date +%Y%m%d_%H%M%S)"
 
-echo "Total domains blocked: $(grep -c '^0.0.0.0\|^127.0.0.1' /etc/hosts)"
+echo "[*] Merging..."
+cat /etc/hosts "$TMP_AG" | sort -u > "$TMP_MERGED"
+sudo cp "$TMP_MERGED" /etc/hosts
+sudo dscacheutil -flushcache
+sudo killall -HUP mDNSResponder || true
+
+TOTAL=$(grep -cE '^0\.0\.0\.0|^127\.0\.0\.1' /etc/hosts || true)
+echo "[+] Total domains blocked: $TOTAL ($(date))"
