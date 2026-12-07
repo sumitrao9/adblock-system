@@ -1,0 +1,3 @@
+# Domains to never block (one per line)
+localhost
+example.com
