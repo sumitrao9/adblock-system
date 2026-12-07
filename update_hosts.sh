@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Auto-update hosts file with StevenBlack blocklist
+# Usage: ./update_hosts.sh [--dry-run]
 set -euo pipefail
+DRY_RUN=0
+if [ "${1:-}" = "--dry-run" ]; then DRY_RUN=1; fi
 
 SRC_URL="https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling-porn-social/hosts"
 TMP_NEW="$(mktemp)"
@@ -18,7 +21,7 @@ if [ ! -s "$TMP_NEW" ]; then
 fi
 
 echo "[*] Backing up /etc/hosts..."
-sudo cp /etc/hosts "/etc/hosts.backup.$(date +%Y%m%d_%H%M%S)"
+if [ "$DRY_RUN" -eq 0 ]; then sudo cp /etc/hosts "/etc/hosts.backup.$(date +%Y%m%d_%H%M%S)"; fi
 
 cat > "$TMP_EXTRA" <<'EXTRAS'
 # Additional ad/tracking domains
@@ -40,6 +43,7 @@ cat > "$TMP_EXTRA" <<'EXTRAS'
 EXTRAS
 
 echo "[*] Applying new hosts file..."
+if [ "$DRY_RUN" -eq 1 ]; then echo "[dry-run] downloaded OK, would apply"; exit 0; fi
 sudo cp "$TMP_NEW" /etc/hosts
 sudo cat "$TMP_EXTRA" >> /etc/hosts
 sudo dscacheutil -flushcache
