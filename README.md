@@ -35,3 +35,24 @@ Runs Sundays 3 AM.
 - https://github.com/StevenBlack/hosts
 - https://github.com/AdguardTeam/AdguardSDNSFilter
 - AdGuard filter lists (adtidy.org)
+
+---
+
+## Product Integration: Commerce & Security Suite
+
+**adblock-system** is the **network-level blocker** in the Commerce & Security Suite (4 repos):
+
+| Repo | Role |
+|---|---|
+| `clothing-store` | Product: Next.js 14 storefront, Prisma/Postgres, Stripe, admin |
+| `portfolio` | Showcase: six case studies, design tokens, live demos |
+| `steadyci` | Product: Actions scanner, SARIF, baseline, verified SHA fixes |
+| **adblock-system** (this) | Utility: hosts/AdGuard list builder, 357k domains |
+
+**Integration surface:**
+- Shared design tokens (colour, type, spacing) between store and portfolio
+- Portfolio links each case study to live demo and repo
+- One `security` README covering supply chain (SteadyCI) and network (adblock)
+- SteadyCI emits same reason codes the adblock pipeline logs
+
+**Compatible versions:** `adblock-system@main` (5 files, complete, audit only)
